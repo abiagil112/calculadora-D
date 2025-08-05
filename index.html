@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Derivadas Rosa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@11.6.0/lib/browser/math.min.js"></script>
+    <style>
+        .step {
+            background-color: #fff1f2;
+            border-left: 4px solid #fb7185;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+        .important-note {
+            background-color: #fce7f3;
+            border: 2px solid #f9a8d4;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="bg-pink-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-pink-600 mb-2">Calculadora de Derivadas</h1>
+            <p class="text-pink-500">Resolución paso a paso de derivadas algebraicas</p>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="functionInput" placeholder="Ingresa tu función (ej: 3x^2 + sin(x))" 
+                       class="flex-1 px-4 py-3 border-2 border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500">
+                <select id="variableInput" class="px-4 py-3 border-2 border-pink-200 rounded-lg bg-white focus:ring-2 focus:ring-pink-500">
+                    <option value="x">respecto a x</option>
+                    <option value="y">respecto a y</option>
+                    <option value="t">respecto a t</option>
+                </select>
+                <button onclick="calculateDerivative()" class="px-6 py-3 bg-pink-600 text-white font-medium rounded-lg hover:bg-pink-700 transition-colors duration-300 transform hover:scale-105">
+                    Calcular Derivada
+                </button>
+            </div>
+            
+            <div class="important-note mb-6">
+                <p class="font-bold text-pink-800 mb-2">¿Cómo escribir las funciones?</p>
+                <ul class="list-disc pl-5 text-pink-700">
+                    <li>Exponentes: x^2 (para x²)</li>
+                    <li>Multiplicación: 3*x (para 3x)</li>
+                    <li>Funciones trigonométricas: sin(x), cos(x), tan(x)</li>
+                    <li>Logaritmos: log(x) (natural), log10(x) (base 10)</li>
+                    <li>Fracciones: (x+2)/(x-1)</li>
+                    <li>Raíces: sqrt(x) o x^(1/2)</li>
+                </ul>
+            </div>
+            
+            <div id="resultSection" class="hidden">
+                <div class="flex justify-between items-center mb-4 border-b-2 border-pink-200 pb-2">
+                    <h2 class="text-2xl font-bold text-pink-600">Resultado</h2>
+                    <button onclick="copyResult()" class="px-4 py-2 bg-pink-100 text-pink-700 rounded-md hover:bg-pink-200">
+                        Copiar Resultado
+                    </button>
+                </div>
+                <div id="resultSteps" class="space-y-4"></div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-bold text-pink-600 mb-4">Ejemplos para probar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button onclick="fillExample('x^2 + 3x - 5')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">x² + 3x - 5</button>
+                <button onclick="fillExample('sin(x) + cos(2x)')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">sin(x) + cos(2x)</button>
+                <button onclick="fillExample('(3x^2 + 2)/(x - 1)')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">(3x² + 2)/(x - 1)</button>
+                <button onclick="fillExample('sqrt(x) * e^(2x)')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">√x * e^(2x)</button>
+                <button onclick="fillExample('log(x^2 + 1)')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">ln(x² + 1)</button>
+                <button onclick="fillExample('x^(3/2) + 1/x')" class="px-4 py-2 bg-pink-100 rounded-md hover:bg-pink-200 text-left">x^(3/2) + 1/x</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillExample(example) {
+            document.getElementById('functionInput').value = example;
+        }
+        
+        function copyResult() {
+            const resultText = document.getElementById('resultSteps').innerText;
+            navigator.clipboard.writeText(resultText).then(() => {
+                alert('¡Procedimiento copiado al portapapeles!');
+            });
+        }
+        
+        function calculateDerivative() {
+            const inputFunction = document.getElementById('functionInput').value;
+            const variable = document.getElementById('variableInput').value;
+            
+            if (!inputFunction) {
+                alert('Por favor ingresa una función.');
+                return;
+            }
+            
+            try {
+                // Validar la función primero
+                math.parse(inputFunction);
+                
+                const resultSteps = document.getElementById('resultSteps');
+                resultSteps.innerHTML = '';
+                document.getElementById('resultSection').classList.remove('hidden');
+                
+                // Paso 1: Mostrar la función original
+                addStep('1. Función original:', `\\[ f(${variable}) = ${inputFunction.replace(/\^/g, '^').replace(/\*/g, '·')} \\]`);
+                
+                // Simplificar la expresión si es necesario
+                const simplified = math.simplify(inputFunction);
+                if (simplified.toString() !== inputFunction) {
+                    addStep('2. Simplificación algebraica:', `La expresión puede simplificarse como: \\[ ${simplified.toString().replace(/\^/g, '^').replace(/\*/g, '·')} \\]`);
+                }
+                
+                // Calcular la derivada
+                const derivative = math.derivative(inputFunction, variable);
+                addStep('3. Derivada calculada:', `\\[ f'(${variable}) = ${derivative.toString().replace(/\^/g, '^').replace(/\*/g, '·')} \\]`);
+                
+                // Simplificar la derivada si es posible
+                const simplifiedDerivative = math.simplify(derivative);
+                if (simplifiedDerivative.toString() !== derivative.toString()) {
+                    addStep('4. Simplificación de la derivada:', `Podemos simplificar la derivada: \\[ ${simplifiedDerivative.toString().replace(/\^/g, '^').replace(/\*/g, '·')} \\]`);
+                }
+                
+                // Mostrar reglas aplicadas (análisis simple)
+                analyzeRules(inputFunction, variable);
+                
+                // Resultado final
+                addStep('5. Resultado final:', `La derivada de \\[ f(${variable}) = ${inputFunction.replace(/\^/g, '^').replace(/\*/g, '·')} \\] respecto a ${variable} es: \\[ \\boxed{ f'(${variable}) = ${simplifiedDerivative.toString().replace(/\^/g, '^').replace(/\*/g, '·')} } \\]`, 'font-bold text-pink-600 text-lg');
+                
+                // Renderizar todas las ecuaciones con MathJax
+                renderMath();
+                
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        function analyzeRules(func, variable) {
+            const rules = [];
+            
+            // Analizar reglas (simplificado para demostración)
+            if (func.includes('^')) {
+                rules.push('Regla de la potencia: Si f(x) = xⁿ, entonces f\'(x) = n·xⁿ⁻¹');
+            }
+            if (func.includes('sin') || func.includes('cos') || func.includes('tan')) {
+                rules.push('Reglas trigonométricas aplicadas (derivadas de seno, coseno, tangente)');
+            }
+            if (func.includes('/') || func.includes('(')) {
+                rules.push('Posible aplicación de regla del cociente o regla de la cadena');
+            }
+            if (func.includes('log') || func.includes('ln')) {
+                rules.push('Regla del logaritmo aplicada');
+            }
+            if (func.includes('e^') || func.includes('exp(')) {
+                rules.push('Regla exponencial aplicada');
+            }
+            
+            if (rules.length > 0) {
+                let rulesHTML = 'Reglas de derivación aplicadas en este cálculo:<ul class="list-disc pl-5 mt-2">';
+                rules.forEach(rule => {
+                    rulesHTML += `<li>${rule}</li>`;
+                });
+                rulesHTML += '</ul>';
+                addStep('Análisis de reglas:', rulesHTML);
+            }
+        }
+        
+        function addStep(title, content, extraClasses = '') {
+            const resultSteps = document.getElementById('resultSteps');
+            const stepDiv = document.createElement('div');
+            stepDiv.className = `step ${extraClasses}`;
+            stepDiv.innerHTML = `<p class="font-semibold text-pink-700 mb-1">${title}</p><div class="math-content">${content}</div>`;
+            resultSteps.appendChild(stepDiv);
+        }
+        
+        function renderMath() {
+            // Usamos math.js para renderizar las ecuaciones
+            try {
+                const elements = document.querySelectorAll('.math-content');
+                elements.forEach(el => {
+                    // Reemplazar los delimitadores temporales por los correctos para MathJax
+                    let html = el.innerHTML;
+                    html = html.replace(/\\\[/g, '\\(').replace(/\\\]/g, '\\)');
+                    el.innerHTML = html;
+                    math.typeset([el]);
+                });
+            } catch (e) {
+                console.error('Error renderizando ecuaciones:', e);
+            }
+        }
+    </script>
+</body>
+</html>
+
